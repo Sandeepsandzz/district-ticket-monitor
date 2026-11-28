@@ -94,4 +94,6 @@ Open `/admin.html` on the deployed service and enter the `API_ADMIN_TOKEN` confi
 
 The scraper retries failed District requests using `SCRAPER_MAX_ATTEMPTS` and `SCRAPER_RETRY_BACKOFF_MS`, then exposes the latest scraper state through the dashboard summary endpoint.
 
+Automatic ticket polling is limited to 08:00–23:00 Asia/Kolkata by default to reduce free-host usage. Configure `MONITOR_WINDOW_ENABLED`, `MONITOR_WINDOW_START`, `MONITOR_WINDOW_END`, and `MONITOR_WINDOW_ZONE` to change it. If using an external keep-alive scheduler, call `/api/health` only during the same window; otherwise the free service can sleep overnight.
+
 Do not commit bot tokens or admin secrets to the repository. If a bot token has appeared in source or logs, revoke it with BotFather and configure the replacement through the environment.

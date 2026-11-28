@@ -7,12 +7,14 @@ import com.district.monitor.service.DistrictScraperService;
 import com.district.monitor.service.MultiChannelNotificationDispatcher;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
@@ -38,30 +40,78 @@ public class TicketWatchScheduler {
     private final MultiChannelNotificationDispatcher notificationDispatcher;
     private final int repeatIntervalMinutes;
     private final int maxAlertsPerWatch;
+    private final boolean monitoringWindowEnabled;
+    private final LocalTime monitoringStart;
+    private final LocalTime monitoringEnd;
+    private final ZoneId monitoringZone;
     private final ReentrantLock pollLock = new ReentrantLock();
 
     public TicketWatchScheduler(
             WatchRuleRepository repository,
             DistrictScraperService scraperService,
             MultiChannelNotificationDispatcher notificationDispatcher,
+            int repeatIntervalMinutes,
+            int maxAlertsPerWatch
+    ) {
+        this(repository, scraperService, notificationDispatcher, repeatIntervalMinutes, maxAlertsPerWatch,
+                false, "08:00", "23:00", "Asia/Kolkata");
+    }
+
+    @Autowired
+    public TicketWatchScheduler(
+            WatchRuleRepository repository,
+            DistrictScraperService scraperService,
+            MultiChannelNotificationDispatcher notificationDispatcher,
             @Value("${notifications.persistent.repeat-interval-minutes:3}") int repeatIntervalMinutes,
-            @Value("${notifications.persistent.max-alerts-per-watch:15}") int maxAlertsPerWatch
+            @Value("${notifications.persistent.max-alerts-per-watch:15}") int maxAlertsPerWatch,
+            @Value("${district.monitoring-window.enabled:true}") boolean monitoringWindowEnabled,
+            @Value("${district.monitoring-window.start:08:00}") String monitoringStart,
+            @Value("${district.monitoring-window.end:23:00}") String monitoringEnd,
+            @Value("${district.monitoring-window.zone:Asia/Kolkata}") String monitoringZone
     ) {
         this.repository = repository;
         this.scraperService = scraperService;
         this.notificationDispatcher = notificationDispatcher;
         this.repeatIntervalMinutes = Math.max(1, repeatIntervalMinutes);
         this.maxAlertsPerWatch = Math.max(1, maxAlertsPerWatch);
+        this.monitoringWindowEnabled = monitoringWindowEnabled;
+        this.monitoringStart = parseTime(monitoringStart, LocalTime.of(8, 0));
+        this.monitoringEnd = parseTime(monitoringEnd, LocalTime.of(23, 0));
+        this.monitoringZone = parseZone(monitoringZone);
     }
 
     @Scheduled(fixedDelayString = "${district.poll-interval-ms:120000}", initialDelayString = "${district.initial-delay-ms:0}")
     public int pollActiveWatches() {
+        if (!isWithinMonitoringWindow()) {
+            log.debug("Skipping automatic ticket poll outside monitoring window {}-{} {}", monitoringStart, monitoringEnd, monitoringZone);
+            return 0;
+        }
         return poll(repository.findByAcknowledgedFalse());
     }
 
     public int pollActiveWatchesForChat(String chatId) {
         if (chatId == null || chatId.isBlank()) return 0;
         return poll(repository.findByChatIdAndAcknowledgedFalse(chatId));
+    }
+
+    private boolean isWithinMonitoringWindow() {
+        if (!monitoringWindowEnabled) return true;
+        LocalTime now = LocalTime.now(monitoringZone);
+        if (monitoringStart.equals(monitoringEnd)) return true;
+        if (monitoringStart.isBefore(monitoringEnd)) {
+            return !now.isBefore(monitoringStart) && now.isBefore(monitoringEnd);
+        }
+        return !now.isBefore(monitoringStart) || now.isBefore(monitoringEnd);
+    }
+
+    private LocalTime parseTime(String value, LocalTime fallback) {
+        try { return LocalTime.parse(value); }
+        catch (RuntimeException ignored) { return fallback; }
+    }
+
+    private ZoneId parseZone(String value) {
+        try { return ZoneId.of(value); }
+        catch (RuntimeException ignored) { return ZoneId.of("Asia/Kolkata"); }
     }
 
     private int poll(List<WatchRule> activeWatches) {

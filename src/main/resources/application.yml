@@ -33,6 +33,12 @@ district:
   base-url: https://www.district.in/movies
   # Poll District every 2 minutes (120,000 ms) by default
   poll-interval-ms: ${POLL_INTERVAL_MS:120000}
+  monitoring-window:
+    # Automatic checks run only during this local-time window.
+    enabled: ${MONITOR_WINDOW_ENABLED:true}
+    start: ${MONITOR_WINDOW_START:08:00}
+    end: ${MONITOR_WINDOW_END:23:00}
+    zone: ${MONITOR_WINDOW_ZONE:Asia/Kolkata}
   scraper:
     max-attempts: ${SCRAPER_MAX_ATTEMPTS:3}
     retry-backoff-ms: ${SCRAPER_RETRY_BACKOFF_MS:750}
