@@ -43,8 +43,8 @@ header { padding-bottom:19px; border-bottom:1px solid var(--line); }
 .hero-copy h1 { margin:21px 0 17px; font-weight:700; letter-spacing:-.065em; line-height:1.01; }
 .hero-copy h1 .shine { background-image:linear-gradient(100deg,#ffe0a0,#d5964f); }
 .hero-copy > p { max-width:460px; color:#c5b8b2; font-size:15px; line-height:1.75; }
-.hero-actions { gap:17px; margin-top:26px; }
-.mission-caption { color:#c1a87e; font-size:9px; }
+.hero-actions { display:flex; align-items:center; gap:17px; margin-top:26px; }
+.mission-caption { display:block; max-width:100px; color:#c1a87e; font:8px/1.6 Consolas,monospace; letter-spacing:.1em; }
 .proof { gap:12px 22px; margin-top:29px; color:#d1c5ba; font-size:12px; }
 .proof b { color:var(--accent); font-size:12px; }
 
@@ -74,7 +74,7 @@ header { padding-bottom:19px; border-bottom:1px solid var(--line); }
 .marquee > span { display:block; margin:11px 0 5px; font:10px Consolas,monospace; letter-spacing:.25em; }
 .marquee strong { display:block; color:#fff0cb; font:700 32px/.96 Georgia,serif; letter-spacing:.04em; text-shadow:0 2px #8c431b,0 0 18px #f4bb5a85; }
 .marquee small { display:block; margin-top:12px; color:#e0b66e; font:9px Consolas,monospace; letter-spacing:.12em; }
-.annotation { right:0; bottom:13%; z-index:5; max-width:220px; }
+.annotation { position:absolute; right:0; bottom:13%; z-index:5; max-width:220px; }
 .annotation b,.annotation small { display:block; }
 .annotation b { color:#f2c274; }
 .annotation small { margin-top:5px; color:#c6b3a3; }
