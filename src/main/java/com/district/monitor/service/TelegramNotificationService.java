@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -83,7 +84,7 @@ public class TelegramNotificationService implements NotificationChannel {
                     .toBodilessEntity();
             log.info("Registered Telegram persistent bot commands menu successfully.");
         } catch (Exception e) {
-            log.warn("Could not register bot commands menu: {}", e.getMessage());
+            log.warn("Could not register bot commands menu: {}", safeError(e));
         }
     }
 
@@ -115,7 +116,7 @@ public class TelegramNotificationService implements NotificationChannel {
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception e) {
-            log.error("Failed to send persistent keyboard message to chatId={}: {}", chatId, e.getMessage());
+            log.error("Failed to send persistent keyboard message to chatId={}: {}", chatId, safeError(e));
         }
     }
 
@@ -184,7 +185,7 @@ public class TelegramNotificationService implements NotificationChannel {
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception e) {
-            log.warn("Could not edit reply markup for msgId={}: {}", messageId, e.getMessage());
+            log.warn("Could not edit reply markup for msgId={}: {}", messageId, safeError(e));
         }
     }
 
@@ -205,7 +206,14 @@ public class TelegramNotificationService implements NotificationChannel {
                     .retrieve()
                     .toBodilessEntity();
         } catch (Exception e) {
-            log.debug("Failed to answer callback query: {}", e.getMessage());
+            log.debug("Failed to answer callback query: {}", safeError(e));
         }
+    }
+
+    private static String safeError(Exception error) {
+        if (error instanceof RestClientResponseException response) {
+            return "HTTP " + response.getStatusCode().value();
+        }
+        return error.getClass().getSimpleName();
     }
 }

@@ -11,6 +11,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * Local/Single-instance Telegram getUpdates poller.
@@ -57,7 +58,7 @@ public class TelegramBotPollingRunner {
                     .toBodilessEntity();
             log.info("Telegram webhook cleared successfully for polling mode.");
         } catch (Exception e) {
-            log.warn("Could not clear Telegram webhook: {}", e.getMessage());
+            log.warn("Could not clear Telegram webhook: {}", safeError(e));
         }
     }
 
@@ -83,12 +84,19 @@ public class TelegramBotPollingRunner {
                 }
             }
         } catch (Exception e) {
-            if (e.getMessage() != null && e.getMessage().contains("409")) {
+            if (e instanceof RestClientResponseException response && response.getStatusCode().value() == 409) {
                 log.warn("Telegram returned 409 Conflict (webhook active). Attempting auto-clear...");
                 clearWebhookIfAny();
             } else {
-                log.debug("Telegram polling cycle: {}", e.getMessage());
+                log.debug("Telegram polling cycle: {}", safeError(e));
             }
         }
+    }
+
+    private static String safeError(Exception error) {
+        if (error instanceof RestClientResponseException response) {
+            return "HTTP " + response.getStatusCode().value();
+        }
+        return error.getClass().getSimpleName();
     }
 }
